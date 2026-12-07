@@ -1701,13 +1701,38 @@ function loginTeacher(){
   }).catch(e=>{
     teacherLoggingIn = false;
     const c = (e && e.code) || '';
-    err.textContent = (c==='auth/network-request-failed') ? 'Sin conexión a internet'
-      : (c==='auth/too-many-requests') ? 'Demasiados intentos. Espera unos minutos.'
-      : (c==='auth/operation-not-allowed') ? 'Activa Correo/contraseña en Firebase Authentication'
-      : 'Correo o contraseña incorrectos';
+    console.error('[Login maestro]', c, e && e.message);
+    // Antes casi todo decía "Correo o contraseña incorrectos" y no se sabía el motivo real.
+    const msgs = {
+      'auth/invalid-credential':     'Correo o contraseña incorrectos.',
+      'auth/wrong-password':         'Contraseña incorrecta.',
+      'auth/user-not-found':         'No existe una cuenta con ese correo en este proyecto de Firebase.',
+      'auth/invalid-email':          'El correo no está bien escrito.',
+      'auth/user-disabled':          'Esta cuenta está DESHABILITADA en Firebase Authentication.',
+      'auth/too-many-requests':      'Demasiados intentos fallidos: Firebase bloqueó la cuenta por unos minutos. Espera o restablece la contraseña.',
+      'auth/network-request-failed': 'Sin conexión a internet.',
+      'auth/operation-not-allowed':  'El acceso con correo/contraseña está desactivado en Firebase Authentication.',
+      'auth/api-key-not-valid':      'La clave de Firebase del Portal no es válida (configuración).',
+      'auth/unauthorized-domain':    'Este dominio no está autorizado en Firebase Authentication.',
+      'auth/internal-error':         'Error interno de Firebase. Intenta de nuevo en un momento.'
+    };
+    err.innerHTML = escHtml(msgs[c] || ('No se pudo entrar: ' + (c || (e && e.message) || 'error desconocido'))) +
+      `<br><span style="font-size:.72rem;opacity:.75">Código: ${escHtml(c||'—')}</span>` +
+      `<br><a href="#" onclick="restablecerPassMaestro();return false" style="font-size:.8rem">¿Olvidaste tu contraseña? Envíame un correo para cambiarla</a>`;
   });
 }
 
+function restablecerPassMaestro(){
+  const u = (document.getElementById('tUser').value||'').trim();
+  const err = document.getElementById('tErr');
+  if(!u){ err.textContent = 'Escribe tu correo arriba y vuelve a tocar "¿Olvidaste tu contraseña?"'; return; }
+  if(!fbAuth){ err.textContent = 'Sin conexión con Firebase.'; return; }
+  fbAuth.sendPasswordResetEmail(u).then(()=>{
+    err.innerHTML = `📧 Te enviamos un correo a <b>${escHtml(u)}</b> para crear una contraseña nueva (revisa también "Spam"). Luego entra con la nueva — sirve igual para el Registro y la tablet.`;
+  }).catch(e=>{
+    err.textContent = 'No se pudo enviar el correo: ' + ((e && (e.code||e.message)) || 'error');
+  });
+}
 function _normCode(s){ return String(s||'').trim().toUpperCase().replace(/\s+/g,''); }
 
 function findStudentByCode(code){
