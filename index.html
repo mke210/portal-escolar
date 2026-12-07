@@ -733,6 +733,9 @@ function loadStore(){
   }catch(e){console.error(e)}
 }
 loadStore();
+// La copia de calificaciones que venía guardada en este navegador se marca
+// como "de caché" hasta que lleguen los datos actuales de Firebase.
+if(portal.calif) portal.calif._desdeCache = true;
 
 /* ═══════════════════════════════════════════
    FIREBASE SYNC
@@ -1073,6 +1076,13 @@ function _califEstadoHtml(){
       <p class="sub" style="color:#991b1b;margin:.3rem 0 0">Firebase negó el acceso (${escHtml(String(_califError))}). Se muestran datos guardados anteriormente. El maestro debe revisar las reglas de la base de datos.</p></div>`;
   }
   const c = portal.calif;
+  if(c && c._desdeCache){
+    const f = c._registroSavedAt ? new Date(c._registroSavedAt) : (c.importedAt ? new Date(c.importedAt) : null);
+    return `<div class="panel" style="background:#fff6e0;border:1.5px solid #e0a000;color:#6b4e00">
+      <strong>⏳ Mostrando la copia guardada en este equipo${f ? ' (del ' + f.toLocaleDateString('es-MX',{day:'2-digit',month:'short'}) + ' ' + f.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}) + ')' : ''}</strong>
+      <p class="sub" style="color:#6b4e00;margin:.3rem 0 .5rem">Todavía no llegan las calificaciones actuales desde internet. Pueden faltar calificaciones recientes. Si este aviso no desaparece en unos segundos, revisa la conexión.</p>
+      <button class="btn btn-small" style="background:#e0a000;color:#fff" onclick="location.reload()">🔄 Volver a cargar</button></div>`;
+  }
   if(!c || !c._registroSavedAt) return '';
   const d = new Date(c._registroSavedAt);
   const quien = (session && session.role==='teacher' && c._registroSavedBy) ? ` · equipo: ${escHtml(c._registroSavedBy)}` : '';
